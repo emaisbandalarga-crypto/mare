@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maré e Pesca Nordeste</title>
+<meta name="claude:search" content="App de tábua de marés e pesca para o litoral do Nordeste do Brasil. Escolha um porto e um dia para ver a curva da maré, preia-mar e baixa-mar, fase da lua, nascer e pôr do sol, períodos solunares e um índice de pesca para a semana. Visual oceânico em azul profundo, parecido com uma tábua de marés ou um app de previsão de pesca.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b3a53">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f3ec,#08202e);--ink:light-dark(#10222c,#e8f1f4);--mut:light-dark(#4d626c,#9db4bf);
+--card:light-dark(#ffffff,#0d2c3d);--line:light-dark(#dcd6c8,#1d4458);
+--sea:#0b3a53;--sea2:#11587a;--foam:#e6f3f7;--acc:#ff7a45;--good:#2fb38a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+.scroll{overflow-x:auto}
+header{background:var(--sea);color:var(--foam);padding:22px 0 0}
+header h1{font-size:clamp(32px,5vw,48px)}
+header p{margin:6px 0 0;color:#b9d6e2;max-width:68ch}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:18px}
+.ctl label{display:grid;gap:4px;font-size:13px;color:#b9d6e2}
+select,input,button{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid #2d6d8c;background:#0f4a68;color:#fff;padding:0 12px}
+button{cursor:pointer;font-weight:600}
+button.acc{background:var(--acc);border-color:var(--acc);color:#1b0d05}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.hero{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:18px;padding:22px 0 26px}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+.chart{background:#0e4562;border-radius:16px;padding:14px 10px 6px}
+.chart h2{font-size:26px;padding:0 6px}
+.chart .sub{color:#b9d6e2;font-size:14px;padding:0 6px}
+#tide{width:100%;height:300px;display:block}
+.now{display:grid;gap:12px;align-content:start}
+.big{background:#0e4562;border-radius:16px;padding:16px}
+.big .k{font-size:13px;color:#b9d6e2}
+.big .v{font-family:"Barlow Condensed";font-size:44px;font-weight:700;line-height:1}
+.big .s{color:#d6e9f0;font-size:15px}
+.stars{color:var(--acc);font-size:26px;letter-spacing:2px}
+.ext{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ext div{background:#0e4562;border-radius:12px;padding:10px 12px}
+.ext b{display:block;font-family:"Barlow Condensed";font-size:28px}
+.ext span{font-size:13px;color:#b9d6e2}
+.ext .hi b{color:#8fe3ff}.ext .lo b{color:#ffc3a6}
+section{padding:30px 0}
+section h2{font-size:32px;margin-bottom:6px}
+section .lead{color:var(--mut);margin:0 0 16px;max-width:70ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h3{font-size:22px;margin-bottom:8px}
+.card dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0}
+.card dt{color:var(--mut)}.card dd{margin:0;font-weight:600;text-align:right}
+.moon{width:64px;height:64px;float:right;margin-left:8px}
+.week{display:grid;gap:8px}
+.day{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5.5em;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;cursor:pointer;text-align:left;color:var(--ink);font-weight:400;min-height:56px}
+.day.sel{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.day .d{font-weight:600}.day .d small{display:block;color:var(--mut);font-weight:400}
+.bar{display:block;height:12px;border-radius:6px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--sea2),var(--acc))}
+.day .r{text-align:right;font-family:"Barlow Condensed";font-size:22px;font-weight:700}
+.day .info{grid-column:2/4;font-size:13px;color:var(--mut);margin-top:-6px}
+@media(max-width:560px){.day{grid-template-columns:6em minmax(0,1fr) 4.5em}}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td button{min-height:36px;background:none;border:0;color:var(--ink);padding:0;text-decoration:underline;text-align:left}
+.tag{font-size:12px;color:var(--mut);display:block}
+.est{color:var(--acc);font-weight:600}
+.note{font-size:14px;color:var(--mut)}
+#wx .hours{display:grid;grid-auto-flow:column;grid-auto-columns:84px;gap:8px;padding-bottom:6px}
+.h{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 6px;text-align:center;font-size:14px;display:grid;gap:2px}
+.h b{font-family:"Barlow Condensed";font-size:18px}.h .t{color:var(--mut);font-size:13px}
+.arr{display:inline-block;color:var(--sea2)}
+.lvl{display:inline-block;padding:2px 10px;border-radius:99px;font-weight:600;font-size:14px}
+.lvl.ok{background:#d5f3e8;color:#0d5a43}.lvl.at{background:#ffe6c7;color:#7a4300}.lvl.bad{background:#ffd3d3;color:#8a1111}
+footer{background:var(--sea);color:#b9d6e2;padding:26px 0;font-size:14px}
+footer a{color:#fff}
+footer h3{color:#fff;font-size:22px;margin-bottom:6px}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-7.8em;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <h1>Maré e Pesca Nordeste</h1>
+  <p>Tábua de marés, lua, sol e melhores horários de pesca para o litoral do Maranhão à Bahia.</p>
+  <form class="ctl" id="f">
+   <label>Local<select id="st"></select></label>
+   <label>Dia<input type="date" id="dt"></label>
+   <button type="button" id="prev" aria-label="Dia anterior">‹</button>
+   <button type="button" id="today" class="acc">Hoje</button>
+   <button type="button" id="next" aria-label="Próximo dia">›</button>
+  </form>
+  <div class="hero">
+   <div class="chart">
+    <h2 id="ttl">Carregando marés…</h2>
+    <div class="sub" id="sub"></div>
+    <svg id="tide" role="img" aria-label="Curva da maré do dia"></svg>
+   </div>
+   <div class="now">
+    <div class="big"><div class="k">Índice de pesca do dia</div><div class="stars" id="stars"></div><div class="s" id="why"></div></div>
+    <div class="ext" id="ext"></div>
+   </div>
+  </div>
+ </div>
+</header>
+
+<main class="wrap">
+ <section id="wx">
+  <h2>Vento, ondas e chuva</h2>
+  <p class="lead" id="wxlead">Buscando a previsão…</p>
+  <div class="grid" id="wxcards"></div>
+  <div class="scroll" style="margin-top:14px"><div class="hours" id="hours"></div></div>
+ </section>
+ <section>
+  <h2>Dados do dia</h2>
+  <p class="lead" id="lead"></p>
+  <div class="grid" id="cards"></div>
+ </section>
+ <section>
+  <h2>Próximos 7 dias</h2>
+  <p class="lead">A barra mostra o índice de pesca; o número à direita é a amplitude da maré (diferença entre a maior preia-mar e a menor baixa-mar). Toque num dia para abrir.</p>
+  <div class="week" id="week"></div>
+ </section>
+ <section>
+  <h2>Nordeste no dia</h2>
+  <p class="lead">Todos os portos no mesmo dia. Toque no nome para ver os detalhes.</p>
+  <div class="scroll"><table class="stack" id="all"><thead><tr><th>Local</th><th>Preia-mar</th><th>Baixa-mar</th><th>Amplitude</th></tr></thead><tbody></tbody></table></div>
+ </section>
+</main>
+
+<footer>
+ <div class="wrap">
+  <h3>De onde vêm os dados</h3>
+  <p>Marés calculadas no aparelho a partir das constantes harmônicas de marégrafos do TICON-4 (Hart-Davis, Dettmering e Seitz, 2025, <a href="https://doi.org/10.17882/109129">doi.org/10.17882/109129</a>, licença CC BY 4.0), via a base aberta <a href="https://github.com/openwatersio/tide-database">Neaps tide database</a>, com o calculador <a href="https://github.com/openwatersio/neaps">@neaps/tide-predictor</a> (MIT). Lua e sol: <a href="https://github.com/mourner/suncalc">SunCalc</a>. Vento, chuva, ondas e temperatura da água: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0), previsão de até 8 dias, atualizada a cada abertura do app. Alturas em metros acima do nível médio das baixa-mares de sizígia (MLWS), próximo do zero das tábuas da Marinha, mas podem diferir alguns centímetros. Horários em hora de Brasília (UTC−3).</p>
+  <p>João Pessoa, Maceió e Aracaju não têm marégrafo nesta base: usam a estação mais próxima e aparecem marcados como estimativa. O índice de pesca segue a tradição solunar (lua e maré), não é uma previsão científica, e não inclui vento, ondas nem chuva. Não use para navegação: confira sempre a <a href="https://www.marinha.mil.br/chm/tabuas-de-mare">tábua oficial da Marinha</a> e a previsão do tempo antes de sair.</p>
+ </div>
+</footer>
+
+<script src="suncalc.js"></script>
+<script src="stations.js"></script>
+<script type="module">
+import { createTidePredictor } from './tide.js';
+{
+const $=i=>document.getElementById(i);
+const TZ='America/Fortaleza';
+const S=window.STATIONS, bySlug=Object.fromEntries(S.map(s=>[s.slug,s]));
+const UF={MA:'Maranhão',PI:'Piauí',CE:'Ceará',RN:'Rio Grande do Norte',PB:'Paraíba',PE:'Pernambuco',AL:'Alagoas',SE:'Sergipe',BA:'Bahia'};
+const order=['MA','PI','CE','RN','PB','PE','AL','SE','BA'];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ref=s=>s.ref?bySlug[s.ref]:s;
+const preds={};
+const pred=s=>{const r=ref(s);return preds[r.slug]??=createTidePredictor(r.c,{offset:r.z0});};
+const fmtT=d=>d.toLocaleTimeString('pt-BR',{timeZone:TZ,hour:'2-digit',minute:'2-digit'});
+const fmtD=(d,o)=>d.toLocaleDateString('pt-BR',{timeZone:TZ,...o});
+const m=v=>v.toFixed(2).replace('.',',')+' m';
+const dayStart=iso=>new Date(iso+'T00:00:00-03:00');
+const todayISO=()=>new Date(Date.now()-3*3600e3).toISOString().slice(0,10);
+const addDays=(iso,n)=>new Date(dayStart(iso).getTime()+n*864e5+12*3600e3).toLocaleDateString('en-CA',{timeZone:TZ});
+
+// select
+$('st').innerHTML=order.map(u=>`<optgroup label="${UF[u]}">`+S.filter(s=>s.uf===u).map(s=>`<option value="${s.slug}">${esc(s.name)}${s.ref?' (estimativa)':''}</option>`).join('')+'</optgroup>').join('');
+let st='fortaleza', day=todayISO();
+try{st=localStorage.getItem('mp.st')||st;}catch(e){}
+if(!bySlug[st])st='fortaleza';
+$('st').value=st;$('dt').value=day;
+
+function extremes(s,iso,days=1){
+  const a=dayStart(iso),b=new Date(a.getTime()+days*864e5);
+  return pred(s).getExtremesPrediction({start:a,end:b});
+}
+function moonInfo(iso,s){
+  const noon=new Date(dayStart(iso).getTime()+12*3600e3);
+  const il=SunCalc.getMoonIllumination(noon);
+  const p=il.phase;
+  const name=p<.03||p>.97?'Lua nova':p<.22?'Crescente (início)':p<.28?'Quarto crescente':p<.47?'Crescente gibosa':p<.53?'Lua cheia':p<.72?'Minguante gibosa':p<.78?'Quarto minguante':'Minguante (fim)';
+  return {p,frac:il.fraction,name};
+}
+function solunar(iso,s){
+  const a=dayStart(iso).getTime(),out=[];let prev=null,prev2=null;
+  const alt=t=>SunCalc.getMoonPosition(new Date(t),s.lat,s.lon).altitude;
+  const step=5*60e3;
+  for(let t=a-step;t<=a+864e5+step;t+=step){
+    const v=alt(t);
+    if(prev2!==null){const tm=t-step;
+      if(prev>prev2&&prev>=v&&tm>=a&&tm<a+864e5)out.push({t:tm,k:'Maior',w:'lua no alto'});
+      if(prev<prev2&&prev<=v&&tm>=a&&tm<a+864e5)out.push({t:tm,k:'Maior',w:'lua embaixo'});}
+    prev2=prev;prev=v;}
+  const mt=SunCalc.getMoonTimes(dayStart(iso),s.lat,s.lon);
+  if(mt.rise)out.push({t:+mt.rise,k:'Menor',w:'nascer da lua'});
+  if(mt.set)out.push({t:+mt.set,k:'Menor',w:'pôr da lua'});
+  return {list:out.sort((x,y)=>x.t-y.t),mt};
+}
+function score(s,iso,ex){
+  const mo=moonInfo(iso,s);
+  const ph=Math.abs(Math.cos(2*Math.PI*mo.p));
+  const r=ref(s),spring=r.mhws-r.mlws;
+  const hs=ex.filter(e=>e.high).map(e=>e.level),ls=ex.filter(e=>e.low).map(e=>e.level);
+  const amp=hs.length&&ls.length?Math.max(...hs)-Math.min(...ls):0;
+  const rr=Math.min(1,amp/spring);
+  const sc=Math.max(1,Math.min(5,Math.round(1+4*(.5*ph+.5*rr))));
+  return {sc,amp,rr,mo};
+}
+// --- previsão do tempo e do mar (Open-Meteo) ---
+const SEA_SHIFT={MA:[.15,0],PI:[.12,0],CE:[.12,.05],PB:[0,.12],PE:[0,.12],AL:[-.03,.12],SE:[-.08,.1],BA:[0,.15]};
+const seaPt=s=>{const d=s.slug==='areia-branca'?[.15,0]:s.slug==='natal'?[0,.12]:SEA_SHIFT[s.uf]||[0,.1];return [+(s.lat+d[0]).toFixed(3),+(s.lon+d[1]).toFixed(3)];};
+const wx={};
+async function loadWx(s){
+  const k='mp.wx.'+s.slug,c=wx[s.slug];
+  if(c&&Date.now()-c.t<30*60e3)return false;
+  const q='&timezone=America%2FFortaleza&forecast_days=8';
+  const [la,lo]=seaPt(s);
+  try{
+    const [a,b]=await Promise.all([
+      fetch(`https://api.open-meteo.com/v1/forecast?latitude=${s.lat}&longitude=${s.lon}&hourly=temperature_2m,precipitation_probability,precipitation,wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=kmh${q}`).then(r=>{if(!r.ok)throw r.status;return r.json();}),
+      fetch(`https://marine-api.open-meteo.com/v1/marine?latitude=${la}&longitude=${lo}&hourly=wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_period,sea_surface_temperature${q}`).then(r=>r.ok?r.json():null).catch(()=>null)]);
+    wx[s.slug]={t:Date.now(),a,b};
+    try{localStorage.setItem(k,JSON.stringify(wx[s.slug]));}catch(e){}
+  }catch(e){
+    if(!c){try{const o=JSON.parse(localStorage.getItem(k));if(o)wx[s.slug]={...o,old:true};}catch(_){} }
+    if(!wx[s.slug])wx[s.slug]={t:Date.now(),err:true};
+  }
+  return true;
+}
+const DIRS=['N','NE','L','SE','S','SO','O','NO'];
+const dirTxt=d=>d==null?'–':DIRS[Math.round(d/45)%8];
+function wxDay(s,iso){
+  const w=wx[s.slug];if(!w||w.err||!w.a)return null;
+  const T=w.a.hourly.time,H=w.a.hourly,M=w.b?.hourly;
+  const idx=T.map((t,i)=>t.startsWith(iso)?i:-1).filter(i=>i>=0);
+  if(!idx.length)return null;
+  const mi=M?Object.fromEntries(M.time.map((t,i)=>[t,i])):{};
+  const hrs=idx.map(i=>{const j=mi[T[i]];const g=(a)=>M&&j!=null&&M[a]?M[a][j]:null;
+    return {t:T[i].slice(11,16),ws:H.wind_speed_10m[i],wd:H.wind_direction_10m[i],wg:H.wind_gusts_10m[i],pp:H.precipitation_probability?.[i],pr:H.precipitation[i],ta:H.temperature_2m[i],wh:g('wave_height'),wvd:g('wave_direction'),wp:g('wave_period'),sh:g('swell_wave_height'),sp:g('swell_wave_period'),sst:g('sea_surface_temperature')};});
+  const day=hrs.filter(h=>+h.t.slice(0,2)>=5&&+h.t.slice(0,2)<=19);
+  const mx=(a,f)=>{const v=a.map(f).filter(x=>x!=null);return v.length?Math.max(...v):null;};
+  const avg=(a,f)=>{const v=a.map(f).filter(x=>x!=null);return v.length?v.reduce((x,y)=>x+y,0)/v.length:null;};
+  const sum=(a,f)=>a.map(f).filter(x=>x!=null).reduce((x,y)=>x+y,0);
+  const vx=avg(day,h=>Math.sin(h.wd*Math.PI/180)),vy=avg(day,h=>Math.cos(h.wd*Math.PI/180));
+  const r={hrs,ws:avg(day,h=>h.ws),wg:mx(day,h=>h.wg),wd:(Math.atan2(vx,vy)*180/Math.PI+360)%360,pp:mx(hrs,h=>h.pp),pr:sum(hrs,h=>h.pr),wh:mx(day,h=>h.wh),wp:avg(day,h=>h.wp),wvd:avg(day,h=>h.wvd),sh:mx(day,h=>h.sh),sst:avg(hrs,h=>h.sst),old:w.old,t:w.t};
+  const wsMax=mx(day,h=>h.ws);
+  r.lvl=(wsMax>35||r.wg>50||r.wh>2.5)?'bad':(wsMax>25||r.wg>40||r.wh>1.8||r.pp>70)?'at':'ok';
+  return r;
+}
+const LVL={ok:'Bom para sair',at:'Atenção',bad:'Mar ruim'};
+const n1=v=>v==null?'–':v.toFixed(1).replace('.',',');
+const n0=v=>v==null?'–':Math.round(v);
+const arrow=d=>d==null?'':`<span class="arr" style="transform:rotate(${Math.round(d+180)}deg)" aria-hidden="true">↑</span>`;
+function renderWx(s){
+  const w=wx[s.slug],d=wxDay(s,day);
+  if(!w){$('wxlead').textContent='Buscando a previsão…';$('wxcards').innerHTML='';$('hours').innerHTML='';return;}
+  if(!d){$('wxlead').textContent=w.err?'Sem conexão com o serviço de previsão. As marés, a lua e o sol continuam funcionando offline.':'A previsão do tempo cobre só os próximos 8 dias. Escolha um dia mais próximo para ver vento, ondas e chuva.';$('wxcards').innerHTML='';$('hours').innerHTML='';return;}
+  const at=new Date(w.t).toLocaleString('pt-BR',{timeZone:TZ,day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+  $('wxlead').innerHTML=`<span class="lvl ${d.lvl}">${LVL[d.lvl]}</span> Previsão entre 5h e 19h. ${d.old?'Sem conexão agora: mostrando a última previsão salva, de ':'Atualizada em '}${at}.`;
+  $('wxcards').innerHTML=[
+    `<div class="card"><h3>Vento</h3><dl><dt>Média</dt><dd>${n0(d.ws)} km/h</dd><dt>Rajada máx.</dt><dd>${n0(d.wg)} km/h</dd><dt>Vem de</dt><dd>${arrow(d.wd)} ${dirTxt(d.wd)}</dd></dl></div>`,
+    `<div class="card"><h3>Ondas</h3><dl><dt>Altura máx.</dt><dd>${n1(d.wh)} m</dd><dt>Período</dt><dd>${n0(d.wp)} s</dd><dt>Vem de</dt><dd>${arrow(d.wvd)} ${dirTxt(d.wvd)}</dd><dt>Swell máx.</dt><dd>${n1(d.sh)} m</dd></dl></div>`,
+    `<div class="card"><h3>Chuva e água</h3><dl><dt>Chance de chuva</dt><dd>${n0(d.pp)}%</dd><dt>Total do dia</dt><dd>${n1(d.pr)} mm</dd><dt>Temp. da água</dt><dd>${n1(d.sst)} °C</dd></dl></div>`].join('');
+  $('hours').innerHTML=d.hrs.filter((h,i)=>i%3===0).map(h=>`<div class="h"><span class="t">${h.t}</span><b>${arrow(h.wd)} ${n0(h.ws)}</b><span>km/h</span><span>${n1(h.wh)} m</span><span>${n0(h.pp)}% chuva</span></div>`).join('');
+}
+const starStr=n=>'★'.repeat(n)+'☆'.repeat(5-n);
+
+function drawTide(s,iso){
+  const svg=$('tide'),W=svg.clientWidth||600,H=300,pl=34,pr=10,pt=26,pb=28;
+  const a=dayStart(iso);
+  const tl=pred(s).getTimelinePrediction({start:a,end:new Date(a.getTime()+864e5),timeFidelity:600});
+  const ex=extremes(s,iso);
+  const lv=tl.map(p=>p.level),r=ref(s);
+  const lo=Math.min(-0.2,...lv)-0.1,hi=Math.max(r.mhws,...lv)+0.2;
+  const x=t=>pl+(t-a.getTime())/864e5*(W-pl-pr),y=v=>pt+(hi-v)/(hi-lo)*(H-pt-pb);
+  const sun=SunCalc.getTimes(new Date(a.getTime()+12*3600e3),s.lat,s.lon);
+  let g='';
+  if(sun.sunrise&&sun.sunset){g+=`<rect x="${pl}" y="${pt}" width="${x(+sun.sunrise)-pl}" height="${H-pt-pb}" fill="#05263a" opacity=".55"/><rect x="${x(+sun.sunset)}" y="${pt}" width="${W-pr-x(+sun.sunset)}" height="${H-pt-pb}" fill="#05263a" opacity=".55"/>`;}
+  for(let v=Math.ceil(lo);v<=hi;v+=1)g+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="#2a6886" stroke-width="1"/><text x="${pl-6}" y="${y(v)+4}" fill="#9cc3d4" font-size="12" text-anchor="end">${v}m</text>`;
+  for(let h=0;h<=24;h+=(W<480?6:3))g+=`<text x="${x(a.getTime()+h*3600e3)}" y="${H-8}" fill="#9cc3d4" font-size="12" text-anchor="middle">${String(h).padStart(2,'0')}h</text>`;
+  const pts=tl.map(p=>`${x(+p.time).toFixed(1)},${y(p.level).toFixed(1)}`).join(' ');
+  g+=`<polygon points="${pl},${y(lo)} ${pts} ${W-pr},${y(lo)}" fill="#1f86b5" opacity=".55"/><polyline points="${pts}" fill="none" stroke="#bdf0ff" stroke-width="2.5"/>`;
+  for(const e of ex){const X=x(+e.time),Y=y(e.level);const top=e.high;
+    g+=`<circle cx="${X}" cy="${Y}" r="4.5" fill="${top?'#8fe3ff':'#ffc3a6'}"/><text x="${Math.min(W-pr-30,Math.max(pl+30,X))}" y="${top?Y-10:Y+18}" fill="#fff" font-size="13" font-weight="600" text-anchor="middle">${fmtT(e.time)} · ${e.level.toFixed(1).replace('.',',')}</text>`;}
+  const now=Date.now();
+  if(now>=a.getTime()&&now<a.getTime()+864e5){const lvl=pred(s).getWaterLevelAtTime({time:new Date(now)}).level;
+    g+=`<line x1="${x(now)}" x2="${x(now)}" y1="${pt}" y2="${H-pb}" stroke="#ff7a45" stroke-width="2" stroke-dasharray="4 3"/><circle cx="${x(now)}" cy="${y(lvl)}" r="6" fill="#ff7a45" stroke="#fff" stroke-width="2"/><text x="${Math.min(W-pr-40,x(now)+8)}" y="${pt-8}" fill="#ffb08f" font-size="13" font-weight="600">agora ${lvl.toFixed(2).replace('.',',')} m</text>`;}
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=g;
+}
+
+function moonSvg(p){
+  const r=28,c=32,lit=p<.5?'right':'left',k=Math.cos(2*Math.PI*p);
+  const rx=Math.abs(k)*r, sweepOuter=p<.5?1:0, sweepIn=(p<.25||(p>=.5&&p<.75))?0:1;
+  return `<svg class="moon" viewBox="0 0 64 64" aria-hidden="true"><circle cx="${c}" cy="${c}" r="${r}" fill="#21455a"/><path d="M${c} ${c-r} A${r} ${r} 0 0 ${sweepOuter} ${c} ${c+r} A${rx} ${r} 0 0 ${sweepIn} ${c} ${c-r}Z" fill="#f4ecd0"/></svg>`;
+}
+
+function render(){
+  const s=bySlug[st],r=ref(s),ex=extremes(s,day),sc=score(s,day,ex),so=solunar(day,s),wd=wxDay(s,day);
+  if(wd)sc.sc=Math.max(1,sc.sc-(wd.lvl==='bad'?2:wd.lvl==='at'?1:0));
+  const sun=SunCalc.getTimes(new Date(dayStart(day).getTime()+12*3600e3),s.lat,s.lon);
+  const dLabel=fmtD(dayStart(day),{weekday:'long',day:'numeric',month:'long'});
+  $('ttl').textContent=`${s.name} – ${s.uf}`;
+  $('sub').textContent=dLabel+(s.ref?` · estimativa pela estação de ${r.name}`:'');
+  $('stars').textContent=starStr(sc.sc);
+  $('stars').setAttribute('aria-label',`${sc.sc} de 5`);
+  const tipo=sc.rr>.85?'maré de sizígia (água grande)':sc.rr<.6?'maré de quadratura (água morta)':'maré intermediária';
+  $('why').textContent=`${sc.mo.name} e ${tipo}, amplitude de ${m(sc.amp)}.`+(wd?` Vento médio de ${n0(wd.ws)} km/h e ondas de até ${n1(wd.wh)} m: ${LVL[wd.lvl].toLowerCase()}.`:'');
+  renderWx(s);
+  $('ext').innerHTML=ex.map(e=>`<div class="${e.high?'hi':'lo'}"><span>${e.high?'Preia-mar':'Baixa-mar'}</span><b>${fmtT(e.time)}</b><span>${m(e.level)}</span></div>`).join('');
+  drawTide(s,day);
+  $('lead').textContent=`${s.name}, ${dLabel}. Melhores janelas: perto das viradas da maré e dos períodos solunares maiores, sobretudo quando caem no amanhecer ou entardecer.`;
+  const solHtml=so.list.length?so.list.map(o=>{const a=new Date(o.t-(o.k==='Maior'?3600e3:1800e3)),b=new Date(o.t+(o.k==='Maior'?3600e3:1800e3));return `<dt>${o.k} <span class="tag">${o.w}</span></dt><dd>${fmtT(a)}–${fmtT(b)}</dd>`;}).join(''):'<dt>Sem períodos</dt><dd>–</dd>';
+  const mt=so.mt;
+  const cards=[
+    `<div class="card"><h3>Lua</h3>${moonSvg(sc.mo.p)}<dl><dt>Fase</dt><dd>${sc.mo.name}</dd><dt>Iluminada</dt><dd>${Math.round(sc.mo.frac*100)}%</dd><dt>Nasce</dt><dd>${mt.rise?fmtT(mt.rise):'–'}</dd><dt>Se põe</dt><dd>${mt.set?fmtT(mt.set):'–'}</dd></dl></div>`,
+    `<div class="card"><h3>Sol</h3><dl><dt>Primeira luz</dt><dd>${fmtT(sun.dawn)}</dd><dt>Nascer</dt><dd>${fmtT(sun.sunrise)}</dd><dt>Pôr</dt><dd>${fmtT(sun.sunset)}</dd><dt>Última luz</dt><dd>${fmtT(sun.dusk)}</dd></dl></div>`,
+    `<div class="card"><h3>Períodos solunares</h3><dl>${solHtml}</dl></div>`,
+    `<div class="card"><h3>Maré</h3><dl><dt>Amplitude do dia</dt><dd>${m(sc.amp)}</dd><dt>Amplitude de sizígia</dt><dd>${m(r.mhws-r.mlws)}</dd><dt>Nível médio</dt><dd>${m(r.z0)}</dd><dt>Tipo</dt><dd>${tipo.split(' (')[0]}</dd></dl><p class="note">Dados do marégrafo de ${esc(r.name)}, série ${r.epoch?.start?.slice(0,4)}–${r.epoch?.end?.slice(0,4)}.</p></div>`
+  ];
+  $('cards').innerHTML=cards.join('');
+  // week
+  let w='';
+  for(let i=0;i<7;i++){const iso=addDays(day,i),e=extremes(s,iso),q=score(s,iso,e),qw=wxDay(s,iso);if(qw)q.sc=Math.max(1,q.sc-(qw.lvl==='bad'?2:qw.lvl==='at'?1:0));
+    const hs=e.filter(x=>x.high).map(x=>fmtT(x.time)).join(' e ');
+    w+=`<button type="button" class="day${i===0?' sel':''}" data-d="${iso}"><span class="d">${fmtD(dayStart(iso),{weekday:'short'})}<small>${fmtD(dayStart(iso),{day:'2-digit',month:'2-digit'})}</small></span><span><span class="bar"><i style="width:${q.sc*20}%"></i></span></span><span class="r">${q.amp.toFixed(1).replace('.',',')} m</span><span class="info">${starStr(q.sc)} · ${q.mo.name} · preia-mar ${hs}${qw?` · vento ${n0(qw.ws)} km/h, ondas ${n1(qw.wh)} m, chuva ${n0(qw.pp)}%`:''}</span></button>`;}
+  $('week').innerHTML=w;
+  // all
+  $('all').tBodies[0].innerHTML=order.flatMap(u=>S.filter(x=>x.uf===u)).map(x=>{const e=extremes(x,day),q=score(x,day,e);
+    const H=e.filter(y=>y.high).map(y=>`${fmtT(y.time)} (${y.level.toFixed(1).replace('.',',')})`).join('<br>'),L=e.filter(y=>y.low).map(y=>`${fmtT(y.time)} (${y.level.toFixed(1).replace('.',',')})`).join('<br>');
+    return `<tr><td><button type="button" data-s="${x.slug}">${esc(x.name)}</button><span class="tag">${x.uf}${x.ref?' · <span class="est">estimativa</span>':''}</span></td><td>${H}</td><td>${L}</td><td>${m(q.amp)}</td></tr>`;}).join('');
+  try{localStorage.setItem('mp.st',st);}catch(e){}
+  const cur=st;loadWx(s).then(ch=>{if(ch&&cur===st)render();});
+}
+
+$('st').addEventListener('change',e=>{st=e.target.value;render();});
+$('dt').addEventListener('change',e=>{if(e.target.value){day=e.target.value;render();}});
+$('prev').addEventListener('click',()=>{day=addDays(day,-1);$('dt').value=day;render();});
+$('next').addEventListener('click',()=>{day=addDays(day,1);$('dt').value=day;render();});
+$('today').addEventListener('click',()=>{day=todayISO();$('dt').value=day;render();});
+$('week').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){day=b.dataset.d;$('dt').value=day;render();scrollTo({top:0,behavior:'smooth'});}});
+$('all').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){st=b.dataset.s;$('st').value=st;render();scrollTo({top:0,behavior:'smooth'});}});
+const ro=new ResizeObserver(()=>drawTide(bySlug[st],day));ro.observe($('tide'));
+render();
+try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!location.hostname.endsWith('claude.ai')&&!location.hostname.includes('claudeusercontent'))navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}
+setInterval(()=>{if(day===todayISO())drawTide(bySlug[st],day);},60e3);
+}
+</script>
+</body>
+</html>
