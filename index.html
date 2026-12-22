@@ -23,6 +23,7 @@ h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margi
 .wrap{max-width:1240px;margin:0 auto;padding:0 18px}
 .scroll{overflow-x:auto}
 header{background:var(--sea);color:var(--foam);padding:22px 0 0}
+.brand{display:flex;align-items:center;gap:14px}.brand img{height:clamp(48px,8vw,72px);width:auto;max-width:40%;border-radius:12px}
 header h1{font-size:clamp(32px,5vw,48px)}
 header p{margin:6px 0 0;color:#b9d6e2;max-width:68ch}
 .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:18px}
@@ -89,7 +90,7 @@ footer h3{color:#fff;font-size:22px;margin-bottom:6px}
 <body>
 <header>
  <div class="wrap">
-  <h1>Maré e Pesca Nordeste</h1>
+  <div class="brand"><img id="logo" src="logo.png" alt="Logo" onerror="this.remove()"><h1>Maré e Pesca Nordeste</h1></div>
   <p>Tábua de marés, lua, sol e melhores horários de pesca para o litoral do Maranhão à Bahia.</p>
   <form class="ctl" id="f">
    <label>Local<select id="st"></select></label>
