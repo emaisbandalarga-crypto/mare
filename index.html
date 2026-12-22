@@ -82,10 +82,12 @@ td button{min-height:36px;background:none;border:0;color:var(--ink);padding:0;te
 .lvl.ok{background:#d5f3e8;color:#0d5a43}.lvl.at{background:#ffe6c7;color:#7a4300}.lvl.bad{background:#ffd3d3;color:#8a1111}
 #cad{position:fixed;inset:0;z-index:50;background:var(--sea);color:var(--foam);display:grid;place-items:center;padding:20px;overflow:auto}
 #cad[hidden]{display:none}
+#cad form[hidden]{display:none}
 #cad form{width:min(420px,100%);display:grid;gap:14px}
 #cad h2{font-size:clamp(32px,8vw,44px)}
 #cad p{margin:0;color:#b9d6e2}
 #cad label{display:grid;gap:6px;font-weight:600}
+#cad button{width:100%}
 #cad input{width:100%;background:#0f4a68}
 #cad .small{font-size:13px}
 #cad .err{color:#ffb08f;min-height:1.4em}
@@ -99,15 +101,28 @@ footer h3{color:#fff;font-size:22px;margin-bottom:6px}
 </head>
 <body>
 <div id="cad" hidden>
- <form id="cadf" novalidate>
+ <form id="loginf" novalidate>
   <img class="logo" src="logo.png" alt="Logo" onerror="this.remove()">
-  <h2>Bem-vindo ao Maré e Pesca Nordeste</h2>
-  <p>Faça seu cadastro rápido para usar o app.</p>
-  <label>Nome<input id="cadnome" name="nome" autocomplete="name" required maxlength="80"></label>
-  <label>Celular (WhatsApp)<input id="cadcel" name="celular" type="tel" inputmode="tel" autocomplete="tel" placeholder="(85) 99999-9999" required maxlength="20"></label>
+  <h2>Maré e Pesca Nordeste</h2>
+  <p>Entre com seu usuário e senha.</p>
+  <label>Usuário<input id="lgusr" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="30"></label>
+  <label>Senha<input id="lgpwd" type="password" autocomplete="current-password" maxlength="60"></label>
+  <div class="err" id="lgerr" role="alert"></div>
+  <button type="submit" class="acc" id="lgbtn">Entrar</button>
+  <button type="button" id="toSignup">Criar conta</button>
+ </form>
+ <form id="cadf" novalidate hidden>
+  <img class="logo" src="logo.png" alt="Logo" onerror="this.remove()">
+  <h2>Criar conta</h2>
+  <p>Preencha para usar o app.</p>
+  <label>Nome<input id="cadnome" autocomplete="name" maxlength="80"></label>
+  <label>Celular (WhatsApp)<input id="cadcel" type="tel" inputmode="tel" autocomplete="tel" placeholder="(82) 99999-9999" maxlength="20"></label>
+  <label>Usuário<input id="cadusr" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="30" placeholder="ex.: joao.pesca"></label>
+  <label>Senha (mínimo 6 caracteres)<input id="cadpwd" type="password" autocomplete="new-password" maxlength="60"></label>
   <div class="err" id="caderr" role="alert"></div>
-  <button type="submit" class="acc" id="cadbtn">Entrar</button>
-  <p class="small">Ao entrar, você concorda que o responsável pelo app guarde seu nome e celular para entrar em contato sobre o app. Para pedir a remoção dos seus dados, fale com ele.</p>
+  <button type="submit" class="acc" id="cadbtn">Criar conta</button>
+  <button type="button" id="toLogin">Já tenho conta</button>
+  <p class="small">Ao criar a conta, você concorda que o responsável pelo app guarde seu nome e celular para entrar em contato sobre o app. Para pedir a remoção dos seus dados, fale com ele.</p>
  </form>
 </div>
 <header>
@@ -161,6 +176,7 @@ footer h3{color:#fff;font-size:22px;margin-bottom:6px}
 
 <footer>
  <div class="wrap">
+  <p><button type="button" id="sair" hidden>Sair da conta</button></p>
   <h3>De onde vêm os dados</h3>
   <p>Marés calculadas no aparelho a partir das constantes harmônicas de marégrafos do TICON-4 (Hart-Davis, Dettmering e Seitz, 2025, <a href="https://doi.org/10.17882/109129">doi.org/10.17882/109129</a>, licença CC BY 4.0), via a base aberta <a href="https://github.com/openwatersio/tide-database">Neaps tide database</a>, com o calculador <a href="https://github.com/openwatersio/neaps">@neaps/tide-predictor</a> (MIT). Lua e sol: <a href="https://github.com/mourner/suncalc">SunCalc</a>. Vento, chuva, ondas e temperatura da água: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0), previsão de até 8 dias, atualizada a cada abertura do app. Alturas em metros acima do nível médio das baixa-mares de sizígia (MLWS), próximo do zero das tábuas da Marinha, mas podem diferir alguns centímetros. Horários em hora de Brasília (UTC−3).</p>
   <p>João Pessoa, Maceió e Aracaju não têm marégrafo nesta base: usam a estação mais próxima e aparecem marcados como estimativa. O índice de pesca segue a tradição solunar (lua e maré), não é uma previsão científica, e não inclui vento, ondas nem chuva. Não use para navegação: confira sempre a <a href="https://www.marinha.mil.br/chm/tabuas-de-mare">tábua oficial da Marinha</a> e a previsão do tempo antes de sair.</p>
@@ -190,9 +206,9 @@ const addDays=(iso,n)=>new Date(dayStart(iso).getTime()+n*864e5+12*3600e3).toLoc
 
 // select
 $('st').innerHTML=order.map(u=>`<optgroup label="${UF[u]}">`+S.filter(s=>s.uf===u).map(s=>`<option value="${s.slug}">${esc(s.name)}${s.ref?' (estimativa)':''}</option>`).join('')+'</optgroup>').join('');
-let st='fortaleza', day=todayISO();
-try{st=localStorage.getItem('mp.st')||st;}catch(e){}
-if(!bySlug[st])st='fortaleza';
+let st='maceio', day=todayISO();
+try{st=localStorage.getItem('mp.st2')||st;}catch(e){}
+if(!bySlug[st])st='maceio';
 $('st').value=st;$('dt').value=day;
 
 function extremes(s,iso,days=1){
@@ -353,7 +369,7 @@ function render(){
   $('all').tBodies[0].innerHTML=order.flatMap(u=>S.filter(x=>x.uf===u)).map(x=>{const e=extremes(x,day),q=score(x,day,e);
     const H=e.filter(y=>y.high).map(y=>`${fmtT(y.time)} (${y.level.toFixed(1).replace('.',',')})`).join('<br>'),L=e.filter(y=>y.low).map(y=>`${fmtT(y.time)} (${y.level.toFixed(1).replace('.',',')})`).join('<br>');
     return `<tr><td><button type="button" data-s="${x.slug}">${esc(x.name)}</button><span class="tag">${x.uf}${x.ref?' · <span class="est">estimativa</span>':''}</span></td><td>${H}</td><td>${L}</td><td>${m(q.amp)}</td></tr>`;}).join('');
-  try{localStorage.setItem('mp.st',st);}catch(e){}
+  try{localStorage.setItem('mp.st2',st);}catch(e){}
   const cur=st;loadWx(s).then(ch=>{if(ch&&cur===st)render();});
 }
 
@@ -366,29 +382,56 @@ $('week').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b
 $('all').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){st=b.dataset.s;$('st').value=st;render();scrollTo({top:0,behavior:'smooth'});}});
 const ro=new ResizeObserver(()=>drawTide(bySlug[st],day));ro.observe($('tide'));
 render();
-// --- cadastro (Google Forms) ---
+// --- login (Firebase Authentication) e cadastro (Google Forms) ---
 {
+  const KEY='AIzaSyCAQHfu0ug1aj5aYXGOb2lkmG7mS0FY4QE';
+  const AUTH='https://identitytoolkit.googleapis.com/v1/accounts:';
   const FORM='https://docs.google.com/forms/d/e/1FAIpQLSd6IMAd0OxR18FOqHSmVyIxTn4FlRCdxxtvnWExv0rejG5YNw/formResponse';
   const EN='entry.1459830859',EC='entry.2107089037';
-  let done=false;try{done=!!localStorage.getItem('mp.cad');}catch(e){done=true;}
-  if(!done&&location.hostname.endsWith('github.io')){
-    $('cad').hidden=false;document.body.style.overflow='hidden';
-    const cel=$('cadcel');
-    cel.addEventListener('input',()=>{let d=cel.value.replace(/\D/g,'').slice(0,11);cel.value=d.length>6?`(${d.slice(0,2)}) ${d.slice(2,d.length-4)}-${d.slice(-4)}`:d.length>2?`(${d.slice(0,2)}) ${d.slice(2)}`:d;});
-    $('cadf').addEventListener('submit',async e=>{
-      e.preventDefault();
-      const nome=$('cadnome').value.trim(),d=cel.value.replace(/\D/g,'');
-      if(nome.length<2){$('caderr').textContent='Digite seu nome.';return;}
-      if(d.length<10){$('caderr').textContent='Digite o celular com DDD.';return;}
-      $('caderr').textContent='';$('cadbtn').disabled=true;$('cadbtn').textContent='Enviando…';
-      try{
-        await fetch(FORM,{method:'POST',mode:'no-cors',body:new URLSearchParams({[EN]:nome,[EC]:cel.value})});
-        try{localStorage.setItem('mp.cad','1');}catch(_){}
-        $('cad').hidden=true;document.body.style.overflow='';
-      }catch(err){$('caderr').textContent='Sem internet agora. Tente de novo quando tiver sinal.';}
-      $('cadbtn').disabled=false;$('cadbtn').textContent='Entrar';
-    });
+  const ERR={EMAIL_EXISTS:'Esse usuário já existe. Escolha outro.',EMAIL_NOT_FOUND:'Usuário ou senha incorretos.',INVALID_PASSWORD:'Usuário ou senha incorretos.',INVALID_LOGIN_CREDENTIALS:'Usuário ou senha incorretos.',USER_DISABLED:'Este usuário foi bloqueado.',WEAK_PASSWORD:'A senha precisa ter pelo menos 6 caracteres.',TOO_MANY_ATTEMPTS_TRY_LATER:'Muitas tentativas. Espere alguns minutos.'};
+  const norm=u=>u.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,'.');
+  const mail=u=>norm(u)+'@usuarios.mare-pesca.app';
+  const okUser=u=>/^[a-z0-9._-]{3,30}$/.test(norm(u));
+  async function call(op,body){
+    const r=await fetch(AUTH+op+'?key='+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,returnSecureToken:true})});
+    const j=await r.json();
+    if(!r.ok){const c=(j.error?.message||'').split(' ')[0].split(':')[0];throw new Error(ERR[c]||'Não deu certo agora. Tente de novo.');}
+    return j;
   }
+  const show=()=>{$('cad').hidden=false;document.body.style.overflow='hidden';};
+  const enter=(j,u)=>{try{localStorage.setItem('mp.auth',JSON.stringify({u:norm(u),id:j.localId,rt:j.refreshToken,t:Date.now()}));}catch(_){} $('cad').hidden=true;document.body.style.overflow='';};
+  let logged=false;try{logged=!!JSON.parse(localStorage.getItem('mp.auth'));}catch(e){}
+  const gate=location.protocol==='https:'&&!/claude/.test(location.hostname);
+  if(gate&&!logged)show();
+  const swap=toCad=>{$('cadf').hidden=!toCad;$('loginf').hidden=toCad;};
+  $('toSignup').addEventListener('click',()=>swap(true));
+  $('toLogin').addEventListener('click',()=>swap(false));
+  const busy=(b,on,txt)=>{$(b).disabled=on;$(b).textContent=txt;};
+  $('loginf').addEventListener('submit',async e=>{
+    e.preventDefault();const u=$('lgusr').value,p=$('lgpwd').value;
+    if(!okUser(u)||!p){$('lgerr').textContent='Digite usuário e senha.';return;}
+    $('lgerr').textContent='';busy('lgbtn',true,'Entrando…');
+    try{enter(await call('signInWithPassword',{email:mail(u),password:p}),u);}
+    catch(err){$('lgerr').textContent=navigator.onLine===false?'Sem internet agora.':err.message;}
+    busy('lgbtn',false,'Entrar');
+  });
+  const cel=$('cadcel');
+  cel.addEventListener('input',()=>{let d=cel.value.replace(/\D/g,'').slice(0,11);cel.value=d.length>6?`(${d.slice(0,2)}) ${d.slice(2,d.length-4)}-${d.slice(-4)}`:d.length>2?`(${d.slice(0,2)}) ${d.slice(2)}`:d;});
+  $('cadf').addEventListener('submit',async e=>{
+    e.preventDefault();
+    const nome=$('cadnome').value.trim(),d=cel.value.replace(/\D/g,''),u=$('cadusr').value,p=$('cadpwd').value;
+    const er=nome.length<2?'Digite seu nome.':d.length<10?'Digite o celular com DDD.':!okUser(u)?'Usuário: de 3 a 30 letras ou números, sem espaços.':p.length<6?'A senha precisa ter pelo menos 6 caracteres.':'';
+    if(er){$('caderr').textContent=er;return;}
+    $('caderr').textContent='';busy('cadbtn',true,'Criando…');
+    try{
+      const j=await call('signUp',{email:mail(u),password:p,displayName:nome});
+      fetch(FORM,{method:'POST',mode:'no-cors',body:new URLSearchParams({[EN]:nome+' ('+norm(u)+')',[EC]:cel.value})}).catch(()=>{});
+      enter(j,u);
+    }catch(err){$('caderr').textContent=navigator.onLine===false?'Sem internet agora.':err.message;}
+    busy('cadbtn',false,'Criar conta');
+  });
+  const out=$('sair');
+  if(out){out.hidden=!(gate&&logged);out.addEventListener('click',()=>{try{localStorage.removeItem('mp.auth');}catch(_){} location.reload();});}
 }
 try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!location.hostname.endsWith('claude.ai')&&!location.hostname.includes('claudeusercontent'))navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}
 setInterval(()=>{if(day===todayISO())drawTide(bySlug[st],day);},60e3);
