@@ -80,6 +80,16 @@ td button{min-height:36px;background:none;border:0;color:var(--ink);padding:0;te
 .arr{display:inline-block;color:var(--sea2)}
 .lvl{display:inline-block;padding:2px 10px;border-radius:99px;font-weight:600;font-size:14px}
 .lvl.ok{background:#d5f3e8;color:#0d5a43}.lvl.at{background:#ffe6c7;color:#7a4300}.lvl.bad{background:#ffd3d3;color:#8a1111}
+#cad{position:fixed;inset:0;z-index:50;background:var(--sea);color:var(--foam);display:grid;place-items:center;padding:20px;overflow:auto}
+#cad[hidden]{display:none}
+#cad form{width:min(420px,100%);display:grid;gap:14px}
+#cad h2{font-size:clamp(32px,8vw,44px)}
+#cad p{margin:0;color:#b9d6e2}
+#cad label{display:grid;gap:6px;font-weight:600}
+#cad input{width:100%;background:#0f4a68}
+#cad .small{font-size:13px}
+#cad .err{color:#ffb08f;min-height:1.4em}
+#cad .logo{height:72px;width:auto;justify-self:start;border-radius:12px}
 footer{background:var(--sea);color:#b9d6e2;padding:26px 0;font-size:14px}
 footer a{color:#fff}
 footer h3{color:#fff;font-size:22px;margin-bottom:6px}
@@ -88,6 +98,18 @@ footer h3{color:#fff;font-size:22px;margin-bottom:6px}
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
+<div id="cad" hidden>
+ <form id="cadf" novalidate>
+  <img class="logo" src="logo.png" alt="Logo" onerror="this.remove()">
+  <h2>Bem-vindo ao Maré e Pesca Nordeste</h2>
+  <p>Faça seu cadastro rápido para usar o app.</p>
+  <label>Nome<input id="cadnome" name="nome" autocomplete="name" required maxlength="80"></label>
+  <label>Celular (WhatsApp)<input id="cadcel" name="celular" type="tel" inputmode="tel" autocomplete="tel" placeholder="(85) 99999-9999" required maxlength="20"></label>
+  <div class="err" id="caderr" role="alert"></div>
+  <button type="submit" class="acc" id="cadbtn">Entrar</button>
+  <p class="small">Ao entrar, você concorda que o responsável pelo app guarde seu nome e celular para entrar em contato sobre o app. Para pedir a remoção dos seus dados, fale com ele.</p>
+ </form>
+</div>
 <header>
  <div class="wrap">
   <div class="brand"><img id="logo" src="logo.png" alt="Logo" onerror="this.remove()"><h1>Maré e Pesca Nordeste</h1></div>
@@ -344,6 +366,30 @@ $('week').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b
 $('all').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){st=b.dataset.s;$('st').value=st;render();scrollTo({top:0,behavior:'smooth'});}});
 const ro=new ResizeObserver(()=>drawTide(bySlug[st],day));ro.observe($('tide'));
 render();
+// --- cadastro (Google Forms) ---
+{
+  const FORM='https://docs.google.com/forms/d/e/1FAIpQLSd6IMAd0OxR18FOqHSmVyIxTn4FlRCdxxtvnWExv0rejG5YNw/formResponse';
+  const EN='entry.1459830859',EC='entry.2107089037';
+  let done=false;try{done=!!localStorage.getItem('mp.cad');}catch(e){done=true;}
+  if(!done&&location.hostname.endsWith('github.io')){
+    $('cad').hidden=false;document.body.style.overflow='hidden';
+    const cel=$('cadcel');
+    cel.addEventListener('input',()=>{let d=cel.value.replace(/\D/g,'').slice(0,11);cel.value=d.length>6?`(${d.slice(0,2)}) ${d.slice(2,d.length-4)}-${d.slice(-4)}`:d.length>2?`(${d.slice(0,2)}) ${d.slice(2)}`:d;});
+    $('cadf').addEventListener('submit',async e=>{
+      e.preventDefault();
+      const nome=$('cadnome').value.trim(),d=cel.value.replace(/\D/g,'');
+      if(nome.length<2){$('caderr').textContent='Digite seu nome.';return;}
+      if(d.length<10){$('caderr').textContent='Digite o celular com DDD.';return;}
+      $('caderr').textContent='';$('cadbtn').disabled=true;$('cadbtn').textContent='Enviando…';
+      try{
+        await fetch(FORM,{method:'POST',mode:'no-cors',body:new URLSearchParams({[EN]:nome,[EC]:cel.value})});
+        try{localStorage.setItem('mp.cad','1');}catch(_){}
+        $('cad').hidden=true;document.body.style.overflow='';
+      }catch(err){$('caderr').textContent='Sem internet agora. Tente de novo quando tiver sinal.';}
+      $('cadbtn').disabled=false;$('cadbtn').textContent='Entrar';
+    });
+  }
+}
 try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!location.hostname.endsWith('claude.ai')&&!location.hostname.includes('claudeusercontent'))navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}
 setInterval(()=>{if(day===todayISO())drawTide(bySlug[st],day);},60e3);
 }
