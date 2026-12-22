@@ -10,7 +10,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#f6f3ec,#08202e);--ink:light-dark(#10222c,#e8f1f4);--mut:light-dark(#4d626c,#9db4bf);
@@ -221,12 +221,14 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const ref=s=>s.ref?bySlug[s.ref]:s;
 const preds={};
 const pred=s=>{const r=ref(s);return preds[r.slug]??=createTidePredictor(r.c,{offset:r.z0});};
-const fmtT=d=>d.toLocaleTimeString('pt-BR',{timeZone:TZ,hour:'2-digit',minute:'2-digit'});
-const fmtD=(d,o)=>d.toLocaleDateString('pt-BR',{timeZone:TZ,...o});
+const FT=new Intl.DateTimeFormat('pt-BR',{timeZone:TZ,hour:'2-digit',minute:'2-digit'}),FDc={};
+const fmtT=d=>FT.format(d);
+const fmtD=(d,o)=>{const k=JSON.stringify(o||{});return (FDc[k]??=new Intl.DateTimeFormat('pt-BR',{timeZone:TZ,...o})).format(d);};
+const FISO=new Intl.DateTimeFormat('en-CA',{timeZone:TZ});
 const m=v=>v.toFixed(2).replace('.',',')+' m';
 const dayStart=iso=>new Date(iso+'T00:00:00-03:00');
 const todayISO=()=>new Date(Date.now()-3*3600e3).toISOString().slice(0,10);
-const addDays=(iso,n)=>new Date(dayStart(iso).getTime()+n*864e5+12*3600e3).toLocaleDateString('en-CA',{timeZone:TZ});
+const addDays=(iso,n)=>FISO.format(new Date(dayStart(iso).getTime()+n*864e5+12*3600e3));
 
 // select
 $('st').innerHTML=order.map(u=>`<optgroup label="${UF[u]}">`+S.filter(s=>s.uf===u).map(s=>`<option value="${s.slug}">${esc(s.name)}${s.ref?' (estimativa)':''}</option>`).join('')+'</optgroup>').join('');
@@ -542,7 +544,7 @@ render();
     });
   }
 }
-try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!location.hostname.endsWith('claude.ai')&&!location.hostname.includes('claudeusercontent'))navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}
+try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!location.hostname.endsWith('claude.ai')&&!location.hostname.includes('claudeusercontent')){const had=!!navigator.serviceWorker.controller;let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload();}});navigator.serviceWorker.register('sw.js').catch(()=>{});}}catch(e){}
 setInterval(()=>{if(day===todayISO())drawTide(bySlug[st],day);},60e3);
 }
 </script>
