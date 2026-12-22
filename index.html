@@ -114,6 +114,7 @@ td button{min-height:36px;background:none;border:0;color:var(--ink);padding:0;te
 .vacts{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
 .vacts a,.vacts button{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;font-weight:600;text-decoration:none}
 .vacts a{background:#25d366;color:#05210f}
+.vacts a.cal{background:var(--acc);color:#1a0d05}
 .warn{background:light-dark(#fff3e6,#3a2410);border-radius:10px;padding:10px 12px;margin-top:12px;font-size:14px}
 footer{background:var(--sea);color:#b9d6e2;padding:26px 0;font-size:14px}
 footer a{color:#fff}
@@ -400,8 +401,10 @@ function renderVolta(){
      <p>${late?`O horário seguro era ${fmtT(new Date(v.back))}.`:`Faltam ${left>=60?Math.floor(left/60)+' h ':''}${left%60} min.`} Às ${fmtT(new Date(v.reach))} a água volta à altura de quando você atravessou (${fmtT(new Date(vt0))}, ${m(v.L0)}). Tiramos ${v.margin} min de folga${v.wxExtra?', com 15 min a mais por causa do vento e das ondas':''}.${soon}${est}</p>${hiX}`;
     msg=`Pescando em ${s.name}. Atravessei às ${fmtT(new Date(vt0))}. Volto até ${fmtT(new Date(v.back))}${dd(v.back)} (a maré fecha o caminho por volta de ${fmtT(new Date(v.reach))}).`;
   }
-  if(msg)html+=`<div class="vacts"><a href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Mandar no WhatsApp</a><button type="button" id="vcopy">Copiar mensagem</button><button type="button" id="vclear">Apagar</button></div>`;
-  html+=`<p class="warn">É uma ajuda, não uma garantia: vento, ondas e chuva podem fazer a água subir antes. Ponha um alarme no celular para esse horário e, na dúvida, volte mais cedo.</p>`;
+  const gd=t=>new Date(t).toISOString().replace(/[-:]|\.\d{3}/g,'');
+  const cal=(!v.rising&&v.back>now)?`<a class="cal" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('Hora de voltar da pesca')}&dates=${gd(v.back-20*60e3)}/${gd(v.back)}&details=${encodeURIComponent(msg+' Avisos da agenda tocam mesmo com o app fechado.')}&location=${encodeURIComponent(s.name)}" target="_blank" rel="noopener">Pôr alarme na agenda</a>`:'';
+  if(msg)html+=`<div class="vacts">${cal}<a href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Mandar no WhatsApp</a><button type="button" id="vcopy">Copiar mensagem</button><button type="button" id="vclear">Apagar</button></div>`;
+  html+=`<p class="warn">É uma ajuda, não uma garantia: vento, ondas e chuva podem fazer a água subir antes. Use o botão da agenda ou ponha um alarme no relógio do celular para esse horário e, na dúvida, volte mais cedo. O evento da agenda começa 20 min antes do horário de voltar.</p>`;
   out.innerHTML=html;
   $('vcopy')?.addEventListener('click',()=>navigator.clipboard?.writeText(msg).then(()=>{$('vcopy').textContent='Copiado';}).catch(()=>{}));
   $('vclear')?.addEventListener('click',()=>{vt0=null;try{localStorage.removeItem('mp.volta');}catch(e){}renderVolta();});
