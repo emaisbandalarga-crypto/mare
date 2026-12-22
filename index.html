@@ -371,7 +371,7 @@ render();
   const FORM='https://docs.google.com/forms/d/e/1FAIpQLSd6IMAd0OxR18FOqHSmVyIxTn4FlRCdxxtvnWExv0rejG5YNw/formResponse';
   const EN='entry.1459830859',EC='entry.2107089037';
   let done=false;try{done=!!localStorage.getItem('mp.cad');}catch(e){done=true;}
-  if(!done&&location.protocol==='https:'&&!/claude/.test(location.hostname)){
+  if(!done&&!/claude/.test(location.hostname)){
     $('cad').hidden=false;document.body.style.overflow='hidden';
     const cel=$('cadcel');
     cel.addEventListener('input',()=>{let d=cel.value.replace(/\D/g,'').slice(0,11);cel.value=d.length>6?`(${d.slice(0,2)}) ${d.slice(2,d.length-4)}-${d.slice(-4)}`:d.length>2?`(${d.slice(0,2)}) ${d.slice(2)}`:d;});
