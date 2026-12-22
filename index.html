@@ -333,8 +333,9 @@ function chance(s,iso){
     if(x){if(x.ws>35||(x.wh!=null&&x.wh>2.5))v*=.5;else if(x.ws>25||(x.wh!=null&&x.wh>1.8))v*=.8;if(x.pp>70)v*=.85;}
     out.push(Math.min(1,v));
   }
+  const best=lvOf(Math.max(...out)),ok=v=>best==='a'?lvOf(v)==='a':best==='m'?lvOf(v)!=='b':false;
   const wins=[];let i=0;
-  while(i<24){const l=lvOf(out[i]);if(l==='b'){i++;continue;}let j=i;while(j+1<24&&lvOf(out[j+1])!=='b')j++;const pk=Math.max(...out.slice(i,j+1));wins.push({a:i,b:j+1,pk,l:lvOf(pk)});i=j+1;}
+  while(i<24){if(!ok(out[i])){i++;continue;}let j=i;while(j+1<24&&ok(out[j+1]))j++;const pk=Math.max(...out.slice(i,j+1));wins.push({a:i,b:j+1,pk,l:lvOf(pk)});i=j+1;}
   wins.sort((x,y)=>y.pk-x.pk);
   return {hrs:out,wins:wins.slice(0,3),top:Math.max(...out),hasWx:!!w};
 }
