@@ -438,7 +438,7 @@ function render(){
   // all
   $('all').tBodies[0].innerHTML=order.flatMap(u=>S.filter(x=>x.uf===u)).map(x=>{const e=extremes(x,day),q=score(x,day,e);
     const H=e.filter(y=>y.high).map(y=>`${fmtT(y.time)} (${y.level.toFixed(1).replace('.',',')})`).join('<br>'),L=e.filter(y=>y.low).map(y=>`${fmtT(y.time)} (${y.level.toFixed(1).replace('.',',')})`).join('<br>');
-    return `<tr><td><button type="button" data-s="${x.slug}">${esc(x.name)}</button><span class="tag">${x.uf}${x.ref?' · <span class="est">estimativa</span>':''}</span></td><td>${H}</td><td>${L}</td><td>${(()=>{const c=chance(x,day),w=c.wins[0];return `<span class="pill ${lvOf(c.top)}">${LV[lvOf(c.top)]}</span>${w?`<span class="tag">melhor ${hh(w.a)}–${hh(w.b)}</span>`:''}`;})()}</td></tr>`;}).join('');
+    return `<tr><td><button type="button" data-s="${x.slug}">${esc(x.name)}</button><span class="tag">${x.uf}${x.ref?' · <span class="est">estimativa</span>':''}</span></td><td>${H}</td><td>${L}</td><td>${m(q.amp)}</td><td>${(()=>{const c=chance(x,day),w=c.wins[0];return `<span class="pill ${lvOf(c.top)}">${LV[lvOf(c.top)]}</span>${w?`<span class="tag">melhor ${hh(w.a)}–${hh(w.b)}</span>`:''}`;})()}</td></tr>`;}).join('');
   try{localStorage.setItem('mp.st2',st);}catch(e){}
   const cur=st;loadWx(s).then(ch=>{if(ch&&cur===st)render();});
 }
